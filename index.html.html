@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>사비의 색(色) : 부여 유산 컬러링북 (고증 에디션)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <style>
+        :root {
+            --bg-hanji: #F8F5EE;
+            --bg-surface: #FFFFFF;
+            --text-ink: #1E1C1A;
+            --text-sub: #6B655E;
+            --accent-celadon: #3D6B66;
+            --accent-gold: #B89038;
+            --border-stone: #E2DBD0;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: var(--bg-hanji);
+            color: var(--text-ink);
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+            overscroll-behavior: none;
+        }
+
+        .font-serif-kr {
+            font-family: 'Noto Serif KR', serif;
+        }
+
+        /* 미세 한지 텍스처 배경 */
+        .hanji-texture {
+            background-color: #F8F5EE;
+            background-image:
+                radial-gradient(rgba(184, 144, 56, 0.06) 1px, transparent 0),
+                radial-gradient(rgba(61, 107, 102, 0.05) 1px, transparent 0);
+            background-size: 28px 28px;
+            background-position: 0 0, 14px 14px;
+        }
+
+        /* 캔버스 뷰포트: 100dvh 레이아웃 내에서 유동적으로 정사각 최대화 */
+        #canvas-stage {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #canvas-viewport {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            background-color: #FFFFFF;
+            border-radius: 14px;
+            box-shadow:
+                0 12px 28px -6px rgba(30, 28, 26, 0.10),
+                0 0 0 1px rgba(226, 219, 208, 0.95);
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #canvas-transform-layer {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            transform-origin: 0 0;
+            will-change: transform;
+        }
+
+        .canvas-layer {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* K100 먹선 선화 레이어: multiply로 아래 채색을 완벽하게 투과 */
+        #lineart-canvas {
+            pointer-events: none;
+            mix-blend-mode: multiply;
+        }
+
+        /* 스와치 & 버튼 상태 */
+        .swatch-btn {
+            transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+        }
+        .swatch-btn.active {
+            transform: scale(1.16);
+            box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px #1E1C1A;
+        }
+
+        .tool-btn {
+            transition: all 0.14s ease;
+        }
+        .tool-btn.active {
+            background-color: #1E1C1A;
+            color: #F8F5EE;
+            border-color: #1E1C1A;
+            box-shadow: 0 3px 8px rgba(30, 28, 26, 0.18);
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="hanji-texture flex flex-col justify-between">
+
+    <!-- 1. 상단 박물관 도록 스타일 헤더 -->
+    <header class="shrink-0 w-full bg-[#F8F5EE]/95 backdrop-blur-md border-b border-[#E2DBD0] z-20">
+        <div class="max-w-2xl mx-auto px-3.5 pt-2.5 pb-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <!-- 백제 연화문 인장 심볼 -->
+                <div class="w-8 h-8 rounded-lg bg-[#1E1C1A] text-[#F8F5EE] flex items-center justify-center shrink-0 border border-[#B89038]/40">
+                    <span class="font-serif-kr font-bold text-sm text-[#D9B86C]">色</span>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="font-serif-kr font-bold text-[15px] sm:text-base tracking-tight text-[#1E1C1A] truncate">
+                            사비의 색(色)
+                        </h1>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#3D6B66]/12 text-[#3D6B66] shrink-0">
+                            고증 에디션
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-[#6B655E] truncate">부여 백제 유산 아카이브 컬러링북</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+                <!-- 창작자용 고증 PNG 업로드 버튼 -->
+                <label title="직접 작업한 K100 고증 선화 PNG 불러오기" class="cursor-pointer flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#EFECE4] border border-[#E2DBD0] text-[#1E1C1A] text-[11px] font-medium transition">
+                    <svg class="w-3.5 h-3.5 text-[#6B655E]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                    </svg>
+                    <span class="hidden sm:inline">내 고증 도안 PNG</span>
+                    <span class="sm:hidden">PNG</span>
+                    <input type="file" id="input-custom-png" accept="image/png,image/jpeg,image/webp" class="hidden">
+                </label>
+
+                <!-- 완성작 저장/공유 버튼 -->
+                <button id="btn-open-export" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#3D6B66] hover:bg-[#2F5551] active:scale-95 text-white text-xs font-semibold shadow-xs transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    <span>완성작 저장 / 공유</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 유물 도안 선택 탭 & 원형 비교 버튼 바 -->
+        <div class="max-w-2xl mx-auto px-3.5 pb-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1" id="artifact-tabs">
+                <button data-artifact="0" class="artifact-tab active px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold border border-[#1E1C1A] bg-[#1E1C1A] text-[#F8F5EE] whitespace-nowrap transition">
+                    1. 정림사지 오층석탑
+                </button>
+                <button data-artifact="1" class="artifact-tab px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium border border-[#E2DBD0] bg-white text-[#6B655E] hover:bg-[#F3EFE6] whitespace-nowrap transition">
+                    2. 부여 외리 산수문전
+                </button>
+                <button data-artifact="2" class="artifact-tab px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium border border-[#E2DBD0] bg-white text-[#6B655E] hover:bg-[#F3EFE6] whitespace-nowrap transition">
+                    3. 백제 연화문 수막새
+                </button>
+            </div>
+
+            <!-- 원형 유물 정보 & 비교 보기 버튼 -->
+            <button id="btn-open-archive" class="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#B89038]/12 hover:bg-[#B89038]/20 border border-[#B89038]/40 text-[#7A5C18] text-[11px] sm:text-xs font-semibold transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                </svg>
+                <span>원형 유물 정보 & 비교 보기</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 2. 중앙 캔버스 작업 영역 -->
+    <main class="flex-1 min-h-0 w-full max-w-2xl mx-auto px-3.5 py-2 flex flex-col justify-between gap-2">
+        <!-- 유물 공식 명칭 및 줌 컨트롤 -->
+        <div class="shrink-0 flex items-center justify-between gap-2 px-0.5">
+            <div class="flex items-center gap-1.5 min-w-0">
+                <span id="artifact-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#1E1C1A] text-[#D9B86C] shrink-0">
+                    국보
+                </span>
+                <span id="artifact-title-bar" class="font-serif-kr font-bold text-xs sm:text-sm text-[#1E1C1A] truncate">
+                    부여 정림사지 오층석탑 (扶餘 定林寺址 五層石塔)
+                </span>
+            </div>
+
+            <!-- 줌 인/아웃/초기화 -->
+            <div class="flex items-center gap-0.5 bg-white border border-[#E2DBD0] rounded-lg px-1 py-0.5 shadow-2xs shrink-0">
+                <button id="btn-zoom-out" class="w-6 h-6 flex items-center justify-center rounded hover:bg-[#F3EFE6] text-xs font-bold text-[#1E1C1A]" title="축소">−</button>
+                <button id="btn-zoom-reset" class="px-1.5 text-[11px] font-medium text-[#6B655E] hover:text-[#1E1C1A] min-w-[38px] text-center" title="배율 초기화">100%</button>
+                <button id="btn-zoom-in" class="w-6 h-6 flex items-center justify-center rounded hover:bg-[#F3EFE6] text-xs font-bold text-[#1E1C1A]" title="확대">+</button>
+            </div>
+        </div>
+
+        <!-- 정사각 듀얼 레이어 캔버스 스테이지 -->
+        <div id="canvas-stage" class="flex-1 min-h-0">
+            <div id="canvas-viewport">
+                <div id="canvas-transform-layer">
+                    <canvas id="color-canvas" class="canvas-layer"></canvas>
+                    <canvas id="lineart-canvas" class="canvas-layer"></canvas>
+                </div>
+
+                <!-- 초기 제스처 가이드 -->
+                <div id="touch-guide" class="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 bg-[#1E1C1A]/85 text-[#F8F5EE] text-[11px] px-3 py-1 rounded-full backdrop-blur-xs shadow-md transition-opacity duration-500 whitespace-nowrap">
+                    한 손가락 터치로 채색 · 두 손가락으로 확대 및 이동
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. 하단 채색 도구 & 고증 컬러 팔레트 패널 -->
+        <section class="shrink-0 bg-white/95 border border-[#E2DBD0] rounded-2xl p-2.5 sm:p-3 shadow-xs space-y-2.5">
+            <!-- 도구 선택 & 실행 취소/초기화 -->
+            <div class="flex items-center justify-between gap-1">
+                <div class="flex items-center gap-1">
+                    <button data-tool="fill" class="tool-btn active flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#E2DBD0] text-xs font-semibold text-[#1E1C1A]">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11z"/>
+                            <path d="M5 2l5 5"/>
+                            <path d="M2 13h15"/>
+                            <path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4z"/>
+                        </svg>
+                        <span>채우기</span>
+                    </button>
+
+                    <button data-tool="brush" class="tool-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#E2DBD0] text-xs font-medium text-[#1E1C1A]">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18.37 2.63L14 7l-1.59-1.59a2 2 0 00-2.82 0L8 7l9 9 1.59-1.59a2 2 0 000-2.82L17 10l4.37-4.37a2.12 2.12 0 10-3-3z"/>
+                            <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/>
+                        </svg>
+                        <span>브러시</span>
+                    </button>
+
+                    <button data-tool="eraser" class="tool-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#E2DBD0] text-xs font-medium text-[#1E1C1A]">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l10-10c.6-.6 1.5-.6 2.1 0l6.9 6.9c.6.6.6 1.5 0 2.1L15 20"/>
+                            <path d="M6 11l7 7"/>
+                        </svg>
+                        <span>지우개</span>
+                    </button>
+
+                    <button data-tool="pan" class="tool-btn flex items-center gap-1 px-2 py-1.5 rounded-xl border border-[#E2DBD0] text-xs font-medium text-[#1E1C1A]" title="화면 이동">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 9l-3 3 3 3M9 5l3-3 3 3M19 9l3 3-3 3M9 19l3 3 3-3M2 12h20M12 2v20"/>
+                        </svg>
+                        <span class="hidden sm:inline">이동</span>
+                    </button>
+                </div>
+
+                <!-- Undo / Reset -->
+                <div class="flex items-center gap-1">
+                    <button id="btn-undo" disabled class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#E2DBD0] bg-[#F8F5EE] text-xs font-medium text-[#1E1C1A] disabled:opacity-35 active:scale-95 transition" title="실행 취소">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 7v6h6"/>
+                            <path d="M21 17a9 9 0 00-9-9 9 9 0 00-6 2.3L3 13"/>
+                        </svg>
+                        <span class="hidden sm:inline">실행취소</span>
+                    </button>
+                    <button id="btn-reset" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#E2DBD0] bg-[#F8F5EE] hover:bg-[#FEE2E2] hover:text-[#B91C1C] text-xs font-medium text-[#6B655E] active:scale-95 transition" title="초기화">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                        </svg>
+                        <span class="hidden sm:inline">초기화</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 브러시 굵기 선택 바 (세필 / 중필 / 광필) -->
+            <div id="brush-size-bar" class="hidden items-center justify-between bg-[#F8F5EE] px-3 py-1.5 rounded-xl border border-[#E2DBD0]">
+                <span class="text-[11px] font-semibold text-[#6B655E]">붓 굵기</span>
+                <div class="flex items-center gap-2">
+                    <button data-size="4" class="size-btn flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-transparent text-[11px] font-medium text-[#1E1C1A]">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#1E1C1A]"></span>
+                        <span>세필</span>
+                    </button>
+                    <button data-size="11" class="size-btn active flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#1E1C1A] bg-white text-[11px] font-semibold text-[#1E1C1A]">
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#1E1C1A]"></span>
+                        <span>중필</span>
+                    </button>
+                    <button data-size="22" class="size-btn flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-transparent text-[11px] font-medium text-[#1E1C1A]">
+                        <span class="w-4 h-4 rounded-full bg-[#1E1C1A]"></span>
+                        <span>광필</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 백제 고증 컬러 팔레트 탭 & 스와치 -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1 overflow-x-auto no-scrollbar" id="palette-tabs">
+                        <button data-palette="giltBronze" class="palette-tab active text-[11px] font-semibold px-2 py-1 rounded-lg bg-[#1E1C1A] text-[#F8F5EE] whitespace-nowrap transition">
+                            백제 금동 & 청동
+                        </button>
+                        <button data-palette="dancheong" class="palette-tab text-[11px] font-medium px-2 py-1 rounded-lg bg-[#F8F5EE] text-[#6B655E] whitespace-nowrap transition">
+                            사비 단청 & 와당
+                        </button>
+                        <button data-palette="seasons" class="palette-tab text-[11px] font-medium px-2 py-1 rounded-lg bg-[#F8F5EE] text-[#6B655E] whitespace-nowrap transition">
+                            부여 사계 & 연꽃
+                        </button>
+                        <button data-palette="earthenware" class="palette-tab text-[11px] font-medium px-2 py-1 rounded-lg bg-[#F8F5EE] text-[#6B655E] whitespace-nowrap transition">
+                            전통 흙 & 먹색
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0 pl-1">
+                        <span id="active-color-dot" class="w-3 h-3 rounded-full border border-black/20" style="background-color: #D4AF37;"></span>
+                        <span id="active-color-label" class="text-[11px] font-semibold text-[#1E1C1A]">금동황금</span>
+                    </div>
+                </div>
+
+                <!-- 8색 스와치 + 커스텀 피커 -->
+                <div class="flex items-center justify-between gap-1.5 py-0.5" id="swatch-grid">
+                    <!-- JS 동적 렌더링 -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- [모달 1] 원형 유물 도감 & 고증 비교 모달 -->
+    <div id="modal-archive" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3.5">
+        <div class="bg-[#F8F5EE] border border-[#E2DBD0] rounded-2xl max-w-md w-full max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden">
+            <!-- 모달 헤더 -->
+            <div class="px-4 py-3.5 bg-white border-b border-[#E2DBD0] flex items-center justify-between shrink-0">
+                <div>
+                    <span id="archive-designation" class="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-[#1E1C1A] text-[#D9B86C] mb-1">
+                        국보
+                    </span>
+                    <h2 id="archive-title" class="font-serif-kr font-bold text-base sm:text-lg text-[#1E1C1A]">
+                        부여 정림사지 오층석탑
+                    </h2>
+                </div>
+                <button id="btn-close-archive" class="w-8 h-8 rounded-full bg-[#F8F5EE] border border-[#E2DBD0] flex items-center justify-center text-[#6B655E] hover:text-[#1E1C1A]">✕</button>
+            </div>
+
+            <!-- 스크롤 콘텐츠 영역 -->
+            <div class="p-4 overflow-y-auto space-y-4">
+                <!-- 원형 실물 도식 vs 컬러링 선화 비교 카드 -->
+                <div class="bg-white border border-[#E2DBD0] rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-[#3D6B66]">원형 실물 조형 · 채색 도안 고증 비교</span>
+                        <span class="text-[10px] text-[#6B655E]">국립부여박물관 · 국가유산청 기준</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <!-- 좌측: 원형 유물 실측 도식 & 원형 색채 재현 -->
+                        <div class="border border-[#E2DBD0] rounded-lg p-2 bg-[#FAF8F4] flex flex-col items-center">
+                            <canvas id="archive-ref-canvas" width="280" height="280" class="w-full aspect-square rounded bg-[#EFECE4]"></canvas>
+                            <span class="mt-1.5 text-[11px] font-semibold text-[#1E1C1A]">실물 원형 비례 · 고유 색채</span>
+                        </div>
+                        <!-- 우측: 컬러링 단순화 선화 -->
+                        <div class="border border-[#E2DBD0] rounded-lg p-2 bg-white flex flex-col items-center">
+                            <canvas id="archive-line-canvas" width="280" height="280" class="w-full aspect-square rounded bg-white"></canvas>
+                            <span class="mt-1.5 text-[11px] font-semibold text-[#3D6B66]">컬러링 단순화 K100 선화</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 유물 학술 제원 표 -->
+                <div class="bg-white border border-[#E2DBD0] rounded-xl divide-y divide-[#E2DBD0] text-xs">
+                    <div class="px-3.5 py-2.5 flex justify-between gap-3">
+                        <span class="text-[#6B655E] shrink-0">시대 · 소장/위치</span>
+                        <span id="archive-era-loc" class="font-medium text-[#1E1C1A] text-right">백제 사비기 · 충남 부여군 부여읍</span>
+                    </div>
+                    <div class="px-3.5 py-2.5 flex justify-between gap-3">
+                        <span class="text-[#6B655E] shrink-0">원형 색채 가이드</span>
+                        <span id="archive-original-color" class="font-medium text-[#3D6B66] text-right">화강암의 담백한 미백색·회백색</span>
+                    </div>
+                </div>
+
+                <!-- 조형적 특징 & 고증 단순화 해설 -->
+                <div class="bg-white border border-[#E2DBD0] rounded-xl p-3.5 space-y-2">
+                    <h4 class="text-xs font-bold text-[#1E1C1A] flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#B89038]"></span>
+                        조형적 특징 및 고증 포인트
+                    </h4>
+                    <p id="archive-description" class="text-xs text-[#4A453F] leading-relaxed">
+                        설명 텍스트
+                    </p>
+                </div>
+            </div>
+
+            <div class="p-3 bg-white border-t border-[#E2DBD0] shrink-0">
+                <button id="btn-apply-original-palette" class="w-full py-2.5 rounded-xl bg-[#1E1C1A] hover:bg-[#33302D] text-[#F8F5EE] text-xs font-semibold transition">
+                    이 유물의 고증 추천 팔레트로 채색하기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- [모달 2] 완성작 저장 & 인앱 브라우저 친화형 공유 모달 -->
+    <div id="modal-export" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3.5">
+        <div class="bg-[#F8F5EE] border border-[#E2DBD0] rounded-2xl max-w-sm w-full max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-4 py-3 bg-white border-b border-[#E2DBD0] flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-serif-kr font-bold text-base text-[#1E1C1A]">나만의 부여 유산 아카이브 카드</h3>
+                    <p class="text-[11px] text-[#6B655E]">인스타그램 피드 비율 (1080 × 1350 · 4:5)</p>
+                </div>
+                <button id="btn-close-export" class="w-8 h-8 rounded-full bg-[#F8F5EE] border border-[#E2DBD0] flex items-center justify-center text-[#6B655E]">✕</button>
+            </div>
+
+            <div class="p-3.5 overflow-y-auto flex flex-col items-center space-y-2.5">
+                <!-- 인스타/스레드 인앱 브라우저 안내 문구 -->
+                <div class="w-full bg-[#3D6B66]/10 border border-[#3D6B66]/25 rounded-xl px-3 py-2 text-center">
+                    <p class="text-[11px] font-semibold text-[#2B4E4A]">
+                        인스타·스레드 앱에서는 아래 이미지를 길게 눌러 사진첩에 저장하세요
+                    </p>
+                </div>
+
+                <!-- 4:5 합성 이미지 프리뷰 (롱프레스 저장 가능하도록 실제 img 태그 사용) -->
+                <div class="w-full flex justify-center bg-[#EAE4D7] p-2.5 rounded-xl border border-[#E2DBD0]">
+                    <img id="export-preview-img" alt="사비의 색 완성작 카드" class="w-full max-w-[250px] h-auto rounded-lg shadow-md select-auto" style="-webkit-touch-callout: default; user-select: auto;">
+                </div>
+            </div>
+
+            <div class="p-3.5 bg-white border-t border-[#E2DBD0] space-y-2 shrink-0">
+                <button id="btn-download-png" class="w-full py-2.5 rounded-xl bg-[#1E1C1A] hover:bg-[#33302D] active:scale-98 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    <span>이미지 파일 다운로드 (PNG)</span>
+                </button>
+                <button id="btn-share-native" class="w-full py-2.5 rounded-xl bg-[#3D6B66] hover:bg-[#2F5551] active:scale-98 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+                    </svg>
+                    <span>SNS로 바로 공유하기</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- [모달 3] 전체 초기화 확인 모달 -->
+    <div id="modal-reset" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-[#F8F5EE] border border-[#E2DBD0] rounded-2xl max-w-xs w-full p-5 shadow-xl space-y-4">
+            <div class="space-y-1.5">
+                <h3 class="font-serif-kr font-bold text-base text-[#1E1C1A]">현재 도안의 채색을 지울까요?</h3>
+                <p class="text-xs text-[#6B655E] leading-relaxed">칠한 색상이 모두 지워지고 깨끗한 도안 상태로 돌아갑니다.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="btn-cancel-reset" class="flex-1 py-2.5 rounded-xl border border-[#E2DBD0] bg-white text-xs font-semibold text-[#6B655E]">취소</button>
+                <button id="btn-confirm-reset" class="flex-1 py-2.5 rounded-xl bg-[#B91C1C] text-white text-xs font-semibold">전체 초기화</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 알림 -->
+    <div id="toast" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-300 bg-[#1E1C1A] text-[#F8F5EE] text-xs font-medium px-4 py-2 rounded-full shadow-lg whitespace-nowrap">
+        알림
+    </div>
+
+    <script>
+        /**
+         * 사비의 색(色) : 부여 유산 컬러링북 (고증 에디션)
+         * 
+         * [고증 설계 원칙]
+         * - 모든 내장 도안은 국립부여박물관 소장 실물 및 국가유산청 실측 도면의 비례를 기준으로 설계됨.
+         * - 1024x1024 고해상도 듀얼 레이어:
+         *   하단(color-canvas): 순수 채색 픽셀 저장
+         *   상단(lineart-canvas): K100(#111111) 먹선 벡터 (mix-blend-mode: multiply)
+         */
+
+        const CANVAS_RES = 1024;
+
+        // ==========================================
+        // 1. 고증 유물 아카이브 데이터 (3종)
+        // ==========================================
+        const ARTIFACTS = [
+            {
+                id: 0,
+                shortTitle: '1. 정림사지 오층석탑',
+                title: '부여 정림사지 오층석탑',
+                hanjaTitle: '부여 정림사지 오층석탑 (扶餘 定林寺址 五層石塔)',
+                designation: '국보',
+                eraLocation: '백제 사비기(6세기 후반) · 충남 부여군 부여읍 동남리',
+                originalColor: '화강암 고유의 담백한 회백색·미백색',
+                recommendedPalette: 'earthenware',
+                defaultColor: '#D6D0C4',
+                defaultColorName: '화강암백색',
+                summaryCaption: '목탑의 결구 방식을 석조로 승화시킨 백제 석탑의 정수',
+                description:
+                    '한국 석탑의 시원이자 백제 사비기 건축 미학의 정점입니다. 좁고 낮은 1단 기단 위에 우주(모서리 기둥)를 세우고, 1층 탑신에는 위아래가 좁고 가운데가 볼록한 배흘림기둥(엔타시스)을 정교하게 표현했습니다. 얇고 넓게 뻗은 지붕돌(옥개석)의 네 귀퉁이가 경쾌하게 반전되는 실물 비례를 그대로 반영하고, 모바일 채색이 용이하도록 석재 이음매의 미세 균열을 정리한 K100 선화입니다.',
+                drawLineArt: drawJeongnimsaAuthentic,
+                drawReference: drawJeongnimsaReference
+            },
+            {
+                id: 1,
+                shortTitle: '2. 부여 외리 산수문전',
+                title: '부여 외리 산수문전',
+                hanjaTitle: '부여 외리 산수문전 (扶餘 外里 山水文塼)',
+                designation: '보물',
+                eraLocation: '백제 사비기(7세기) · 부여 규암면 외리 출토 (국립부여박물관)',
+                originalColor: '구운 점토의 차분한 회청색·암회색',
+                recommendedPalette: 'seasons',
+                defaultColor: '#6C8B68',
+                defaultColorName: '소나무청록',
+                summaryCaption: '삼봉 산악과 소나무, 구름이 어우러진 동아시아 최고의 산수 부조 벽돌',
+                description:
+                    '1937년 부여 규암면 외리 절터에서 출토된 8종의 문양전 중 대표작입니다. 사각형 벽돌 화면을 상·중·하 3단으로 나누어 상단에는 둥근 세 봉우리의 산악과 흘러가는 구름을, 중단에는 바위 위에서 곧게 자라는 침엽수(소나무) 군락을, 하단에는 깎아지른 암반과 그 사이를 걷는 인물(승려) 및 누각을 배치한 원형 구도를 충실히 옮겼습니다.',
+                drawLineArt: drawSansumunjeonAuthentic,
+                drawReference: drawSansumunjeonReference
+            },
+            {
+                id: 2,
+                shortTitle: '3. 백제 연화문 수막새',
+                title: '백제 연화문 수막새 (부여 출토 와당)',
+                hanjaTitle: '백제 연화문 수막새 (百濟 蓮花文 瓦當)',
+                designation: '부여 출토 기와 유물',
+                eraLocation: '백제 사비기(6~7세기) · 부여 부소산성·정림사지 출토',
+                originalColor: '백제 기와 고유의 은은한 회청색·황토빛',
+                recommendedPalette: 'dancheong',
+                defaultColor: '#D97B84',
+                defaultColorName: '연화홍빛',
+                summaryCaption: '풍만하고 온화한 8엽 단판 연꽃잎이 피어나는 사비 백제의 와당',
+                description:
+                    '고구려의 힘차고 뾰족한 연꽃잎이나 신라의 화려한 복엽 연꽃잎과 달리, 백제 사비기 연화문 수막새는 꽃잎 끝이 부드럽고 풍만하며 입체적인 볼륨감을 지닌 것이 특징입니다. 원형 유물의 구성 비례에 따라 중앙의 둥근 자방(연밥)과 1+6개의 연자(씨앗)를 두고, 사방으로 뻗은 8엽의 주 연꽃잎과 사이 간엽, 외곽의 연주문(구슬무늬) 띠를 정확히 대칭으로 설계했습니다.',
+                drawLineArt: drawLotusTileAuthentic,
+                drawReference: drawLotusTileReference
+            }
+        ];
+
+        // ==========================================
+        // 2. 고증 기반 큐레이션 컬러 팔레트 (4테마)
+        // ==========================================
+        const PALETTES = {
+            giltBronze: [
+                { name: '금동황금', hex: '#D4AF37' },
+                { name: '청동녹청', hex: '#3D6B66' },
+                { name: '고청동빛', hex: '#587A6E' },
+                { name: '적동빛',   hex: '#B86B4B' },
+                { name: '연꽃분홍', hex: '#E3939B' },
+                { name: '향연보라', hex: '#8A7B9E' },
+                { name: '황토금빛', hex: '#C99E57' },
+                { name: '고금먹색', hex: '#3B3936' }
+            ],
+            dancheong: [
+                { name: '연화홍빛', hex: '#D97B84' },
+                { name: '석간주적', hex: '#B5493E' },
+                { name: '뇌록청록', hex: '#4E8275' },
+                { name: '삼청쪽빛', hex: '#3B5978' },
+                { name: '황단주황', hex: '#E08A4F' },
+                { name: '장단금황', hex: '#E6C15C' },
+                { name: '호분미백', hex: '#F3EFE6' },
+                { name: '기와먹빛', hex: '#4A4D52' }
+            ],
+            seasons: [
+                { name: '소나무청록', hex: '#6C8B68' },
+                { name: '궁남지연분홍', hex: '#ECA6B0' },
+                { name: '연잎초록', hex: '#84A374' },
+                { name: '백마강물빛', hex: '#7DA8B8' },
+                { name: '사비봄하늘', hex: '#B8D4E3' },
+                { name: '낙화암노을', hex: '#DC7A5E' },
+                { name: '갈대금빛', hex: '#D8BA7A' },
+                { name: '운무아이보리', hex: '#F7F3EA' }
+            ],
+            earthenware: [
+                { name: '화강암백색', hex: '#D6D0C4' },
+                { name: '백제토기회청', hex: '#7C8285' },
+                { name: '황토흙빛', hex: '#C2956B' },
+                { name: '적갈토기빛', hex: '#9E6248' },
+                { name: '이끼석청', hex: '#6D7D6A' },
+                { name: '연기먹빛', hex: '#52504D' },
+                { name: '고한지미색', hex: '#EAE2D3' },
+                { name: '송연진먹', hex: '#2E2C2A' }
+            ]
+        };
+
+        // ==========================================
+        // 3. 상태 관리 및 DOM 참조
+        // ==========================================
+        const state = {
+            currentArtifact: 0,
+            currentTool: 'fill', // 'fill' | 'brush' | 'eraser' | 'pan'
+            currentPalette: 'giltBronze',
+            currentColor: '#D4AF37',
+            currentColorName: '금동황금',
+            brushSize: 11,
+            scale: 1,
+            panX: 0,
+            panY: 0,
+            undoStacks: [[], [], []],
+            colorCaches: [null, null, null],
+            customLineImages: [null, null, null] // 창작자가 직접 불러온 K100 PNG Image 객체
+        };
+
+        const viewport = document.getElementById('canvas-viewport');
+        const transformLayer = document.getElementById('canvas-transform-layer');
+        const colorCanvas = document.getElementById('color-canvas');
+        const lineartCanvas = document.getElementById('lineart-canvas');
+        const colorCtx = colorCanvas.getContext('2d', { willReadFrequently: true });
+        const lineartCtx = lineartCanvas.getContext('2d', { willReadFrequently: true });
+
+        let lineBarrierMask = null;
+        let exportedBlob = null;
+        let exportedDataUrl = '';
+
+        // ==========================================
+        // 4. 초기화 및 레이아웃 사이징
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            colorCanvas.width = CANVAS_RES;
+            colorCanvas.height = CANVAS_RES;
+            lineartCanvas.width = CANVAS_RES;
+            lineartCanvas.height = CANVAS_RES;
+
+            fitViewportSquare();
+            window.addEventListener('resize', fitViewportSquare);
+
+            renderSwatches();
+            selectArtifact(0);
+            bindCanvasGestures();
+            bindUIEvents();
+
+            setTimeout(() => {
+                const guide = document.getElementById('touch-guide');
+                if (guide) guide.style.opacity = '0';
+            }, 3500);
+        });
+
+        // 100dvh 모바일 화면 내에서 캔버스 스테이지 높이와 너비 중 작은 값으로 정사각 뷰포트 정밀 맞춤
+        function fitViewportSquare() {
+            const stage = document.getElementById('canvas-stage');
+            const availW = stage.clientWidth;
+            const availH = stage.clientHeight;
+            const size = Math.max(220, Math.min(availW, availH, 540));
+            viewport.style.width = `${size}px`;
+            viewport.style.height = `${size}px`;
+            applyTransform();
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.style.opacity = '1';
+            clearTimeout(el._t);
+            el._t = setTimeout(() => {
+                el.style.opacity = '0';
+            }, 2300);
+        }
+
+        // ==========================================
+        // 5. 유물 도안 전환 및 경계 마스크 빌드
+        // ==========================================
+        function selectArtifact(idx) {
+            if (lineBarrierMask !== null) {
+                state.colorCaches[state.currentArtifact] = colorCtx.getImageData(0, 0, CANVAS_RES, CANVAS_RES);
+            }
+
+            state.currentArtifact = idx;
+            const item = ARTIFACTS[idx];
+
+            // 탭 UI 갱신
+            document.querySelectorAll('.artifact-tab').forEach((btn, i) => {
+                if (i === idx) {
+                    btn.classList.add('active', 'border-[#1E1C1A]', 'bg-[#1E1C1A]', 'text-[#F8F5EE]', 'font-semibold');
+                    btn.classList.remove('border-[#E2DBD0]', 'bg-white', 'text-[#6B655E]', 'font-medium');
+                } else {
+                    btn.classList.remove('active', 'border-[#1E1C1A]', 'bg-[#1E1C1A]', 'text-[#F8F5EE]', 'font-semibold');
+                    btn.classList.add('border-[#E2DBD0]', 'bg-white', 'text-[#6B655E]', 'font-medium');
+                }
+            });
+
+            document.getElementById('artifact-badge').textContent = item.designation;
+            document.getElementById('artifact-title-bar').textContent = item.hanjaTitle;
+
+            // 상단 선화 렌더링 (사용자 업로드 PNG가 있으면 우선 사용, 없으면 고증 벡터 렌더링)
+            renderCurrentLineArt();
+
+            // 하단 채색 복원 또는 백지 초기화
+            if (state.colorCaches[idx]) {
+                colorCtx.putImageData(state.colorCaches[idx], 0, 0);
+            } else {
+                colorCtx.fillStyle = '#FFFFFF';
+                colorCtx.fillRect(0, 0, CANVAS_RES, CANVAS_RES);
+            }
+
+            updateUndoBtn();
+            resetZoom();
+        }
+
+        function renderCurrentLineArt() {
+            const idx = state.currentArtifact;
+            lineartCtx.clearRect(0, 0, CANVAS_RES, CANVAS_RES);
+
+            if (state.customLineImages[idx]) {
+                // 사용자가 업로드한 K100 PNG 이미지를 고대비 투명 알파 선화로 변환해 렌더링
+                drawUploadedLineArtToCanvas(state.customLineImages[idx], lineartCtx, CANVAS_RES);
+            } else {
+                lineartCtx.save();
+                ARTIFACTS[idx].drawLineArt(lineartCtx, CANVAS_RES);
+                lineartCtx.restore();
+            }
+
+            buildLineBarrierMask();
+        }
+
+        // 업로드된 흰 배경 또는 투명 배경 PNG에서 흰색을 투명화하고 검은 선만 K100으로 추출
+        function drawUploadedLineArtToCanvas(img, ctx, size) {
+            const temp = document.createElement('canvas');
+            temp.width = size;
+            temp.height = size;
+            const tCtx = temp.getContext('2d');
+            tCtx.fillStyle = '#FFFFFF';
+            tCtx.fillRect(0, 0, size, size);
+
+            // 비율 유지 중앙 배치 (여백 32px)
+            const pad = 32;
+            const maxDim = size - pad * 2;
+            const ratio = Math.min(maxDim / img.width, maxDim / img.height);
+            const w = img.width * ratio;
+            const h = img.height * ratio;
+            tCtx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+
+            const imgData = tCtx.getImageData(0, 0, size, size);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+                const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                // 밝은 종이 배경은 완전 투명(alpha=0), 어두운 먹선은 불투명 K100(#111111)
+                const alpha = Math.max(0, Math.min(255, (235 - lum) * 2.2));
+                d[i] = 17;
+                d[i + 1] = 17;
+                d[i + 2] = 17;
+                d[i + 3] = alpha;
+            }
+            ctx.putImageData(imgData, 0, 0);
+        }
+
+        function buildLineBarrierMask() {
+            const data = lineartCtx.getImageData(0, 0, CANVAS_RES, CANVAS_RES).data;
+            lineBarrierMask = new Uint8Array(CANVAS_RES * CANVAS_RES);
+            for (let i = 0; i < lineBarrierMask.length; i++) {
+                lineBarrierMask[i] = data[i * 4 + 3] >= 125 ? 1 : 0;
+            }
+        }
+
+        // ==========================================
+        // 6. 고증 기반 유물 벡터 선화 & 실물 비교 도식 렌더러
+        // ==========================================
+
+        // [유물 1] 부여 정림사지 오층석탑 (국보) — 실측 비례 기반 선화
+        function drawJeongnimsaAuthentic(ctx, S) {
+            const cx = S / 2;
+            ctx.strokeStyle = '#111111';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            // 외곽 도록 테두리
+            const pad = 40;
+            ctx.lineWidth = 6;
+            ctx.strokeRect(pad, pad, S - pad * 2, S - pad * 2);
+
+            // 대지선 (정림사지 터 기단 바닥)
+            const baseLineY = 910;
+            ctx.lineWidth = 4.5;
+            ctx.beginPath();
+            ctx.moveTo(pad, baseLineY);
+            ctx.lineTo(S - pad, baseLineY);
+            ctx.stroke();
+
+            // 원경 부소산 능선 (배경 하늘과 원경 분할)
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(pad, 760);
+            ctx.quadraticCurveTo(210, 710, 355, 745);
+            ctx.lineTo(669, 745);
+            ctx.quadraticCurveTo(820, 705, S - pad, 755);
+            ctx.lineTo(S - pad, baseLineY);
+            ctx.lineTo(pad, baseLineY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 구름 2개 (절제된 전통 백제 운문)
+            drawTraditionalCloud(ctx, 215, 210, 0.9);
+            drawTraditionalCloud(ctx, 810, 185, 0.82);
+
+            // --- 정림사지 오층석탑 실측 구조 시작 ---
+            ctx.lineWidth = 4.5;
+            ctx.fillStyle = '#FFFFFF';
+
+            // 1. 하층 기단 지대석 (낮고 넓은 백제식 기단)
+            ctx.beginPath();
+            ctx.rect(cx - 210, baseLineY - 36, 420, 36);
+            ctx.fill();
+            ctx.stroke();
+
+            // 2. 기단 면석 (4개의 우주/탱주로 3칸 분할)
+            const podiumTop = baseLineY - 108;
+            ctx.beginPath();
+            ctx.rect(cx - 184, podiumTop, 368, 72);
+            ctx.fill();
+            ctx.stroke();
+
+            // 기단 기둥 분할선 (좌우 우주 + 중앙 탱주 2개)
+            [-148, -52, 52, 148].forEach(dx => {
+                ctx.beginPath();
+                ctx.moveTo(cx + dx, podiumTop);
+                ctx.lineTo(cx + dx, baseLineY - 36);
+                ctx.stroke();
+            });
+
+            // 3. 기단 갑석 (얇고 단정한 덮개돌)
+            const capTop = podiumTop - 22;
+            ctx.beginPath();
+            ctx.rect(cx - 198, capTop, 396, 22);
+            ctx.fill();
+            ctx.stroke();
+
+            // 4. 1층 ~ 5층 탑신과 옥개석
+            // 정림사지 오층석탑의 핵심 고증 비례:
+            // - 1층 탑신이 유독 높고 웅장하며 좌우 우주에 배흘림(위아래 좁고 중간 볼록)이 있음
+            // - 2층부터 급격히 높이가 줄어들어 안정적인 체감률을 보임
+            // - 옥개석은 얇고 넓으며 처마 끝이 부드럽게 들림
+            let curY = capTop;
+            const stories = [
+                { wBot: 224, wTop: 212, h: 126, roofW: 356, roofH: 38, lift: 15, isFirst: true },
+                { wBot: 178, wTop: 170, h: 66,  roofW: 300, roofH: 34, lift: 14, isFirst: false },
+                { wBot: 148, wTop: 142, h: 58,  roofW: 254, roofH: 31, lift: 13, isFirst: false },
+                { wBot: 122, wTop: 116, h: 50,  roofW: 214, roofH: 28, lift: 12, isFirst: false },
+                { wBot: 98,  wTop: 92,  h: 44,  roofW: 178, roofH: 25, lift: 11, isFirst: false }
+            ];
+
+            stories.forEach(st => {
+                const bodyTop = curY - st.h;
+                const halfBot = st.wBot / 2;
+                const halfTop = st.wTop / 2;
+
+                // 탑신 외곽 (배흘림 곡선 반영)
+                ctx.beginPath();
+                ctx.moveTo(cx - halfBot, curY);
+                if (st.isFirst) {
+                    ctx.quadraticCurveTo(cx - halfBot - 5, curY - st.h * 0.5, cx - halfTop, bodyTop);
+                } else {
+                    ctx.lineTo(cx - halfTop, bodyTop);
+                }
+                ctx.lineTo(cx + halfTop, bodyTop);
+                if (st.isFirst) {
+                    ctx.quadraticCurveTo(cx + halfBot + 5, curY - st.h * 0.5, cx + halfBot, curY);
+                } else {
+                    ctx.lineTo(cx + halfBot, curY);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // 좌우 우주(모서리 기둥) 표현
+                const colW = st.wBot * 0.15;
+                ctx.beginPath();
+                ctx.moveTo(cx - halfBot + colW, curY);
+                ctx.lineTo(cx - halfTop + colW * 0.9, bodyTop);
+                ctx.moveTo(cx + halfBot - colW, curY);
+                ctx.lineTo(cx + halfTop - colW * 0.9, bodyTop);
+                ctx.stroke();
+
+                // 옥개석 받침 (2단 층급받침 단순화)
+                const padH = 9;
+                ctx.beginPath();
+                ctx.rect(cx - halfTop - 6, bodyTop - padH, st.wTop + 12, padH);
+                ctx.fill();
+                ctx.stroke();
+
+                // 옥개석 지붕 본체 (얇고 넓은 백제식 추녀 반전)
+                const eavesBaseY = bodyTop - padH;
+                const roofTopY = eavesBaseY - st.roofH;
+                const halfRoof = st.roofW / 2;
+                const upperHalf = st.wTop * 0.44;
+
+                ctx.beginPath();
+                ctx.moveTo(cx - halfRoof, eavesBaseY - st.lift);
+                ctx.quadraticCurveTo(cx - halfRoof * 0.48, eavesBaseY + 3, cx - halfTop - 8, eavesBaseY);
+                ctx.lineTo(cx + halfTop + 8, eavesBaseY);
+                ctx.quadraticCurveTo(cx + halfRoof * 0.48, eavesBaseY + 3, cx + halfRoof, eavesBaseY - st.lift);
+                ctx.quadraticCurveTo(cx + halfRoof * 0.55, roofTopY + 5, cx + upperHalf, roofTopY);
+                ctx.lineTo(cx - upperHalf, roofTopY);
+                ctx.quadraticCurveTo(cx - halfRoof * 0.55, roofTopY + 5, cx - halfRoof, eavesBaseY - st.lift);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                curY = roofTopY;
+            });
+
+            // 5. 상륜부 (현재 남아있는 노반과 복발 원형 비례)
+            ctx.beginPath();
+            ctx.rect(cx - 34, curY - 16, 68, 16);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(cx, curY - 16, 22, Math.PI, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        function drawTraditionalCloud(ctx, cx, cy, scale) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(scale, scale);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.moveTo(-72, 18);
+            ctx.arc(-42, 4, 26, Math.PI * 0.72, Math.PI * 1.92);
+            ctx.arc(0, -10, 34, Math.PI * 1.08, Math.PI * 1.92);
+            ctx.arc(42, 4, 24, Math.PI * 1.18, Math.PI * 0.28);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // [유물 2] 부여 외리 산수문전 (보물) — 실제 문양전 3단 구도 기반 선화
+        function drawSansumunjeonAuthentic(ctx, S) {
+            const cx = S / 2;
+            ctx.strokeStyle = '#111111';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            // 외곽 정사각 프레임 (실제 정사각 전돌 비례 반영)
+            const pad = 44;
+            ctx.lineWidth = 6;
+            ctx.strokeRect(pad, pad, S - pad * 2, S - pad * 2);
+
+            // 전돌 내부 이중 테두리
+            const inPad = 68;
+            ctx.lineWidth = 4;
+            ctx.strokeRect(inPad, inPad, S - inPad * 2, S - inPad * 2);
+
+            // 1. [상단] 삼봉 산악(둥근 3개의 산봉우리) + 백제식 유선형 구름
+            // 산수문전의 핵심 특징: 뾰족하지 않고 둥글고 온화하게 겹쳐진 삼봉 산악
+            ctx.lineWidth = 4.5;
+            // 좌측 봉우리
+            ctx.beginPath();
+            ctx.moveTo(inPad, 390);
+            ctx.quadraticCurveTo(215, 225, 355, 390);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 우측 봉우리
+            ctx.beginPath();
+            ctx.moveTo(669, 390);
+            ctx.quadraticCurveTo(809, 225, S - inPad, 390);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 중앙 주봉 (가장 높고 풍만한 둥근 산)
+            ctx.beginPath();
+            ctx.moveTo(275, 420);
+            ctx.quadraticCurveTo(512, 135, 749, 420);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 상단 하늘을 가로지르는 유선형 구름 2줄기
+            drawSansuCloud(ctx, 235, 165, 1.0);
+            drawSansuCloud(ctx, 785, 165, -1.0);
+
+            // 2. [중단] 바위 언덕과 좌·우·중앙 소나무 군락 (원형 부조 구도 반영)
+            // 중단 좌우 바위 언덕
+            ctx.beginPath();
+            ctx.moveTo(inPad, 650);
+            ctx.quadraticCurveTo(240, 560, 410, 655);
+            ctx.lineTo(410, 710);
+            ctx.lineTo(inPad, 710);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(614, 655);
+            ctx.quadraticCurveTo(784, 560, S - inPad, 650);
+            ctx.lineTo(S - inPad, 710);
+            ctx.lineTo(614, 710);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 중앙 봉우리 능선
+            ctx.beginPath();
+            ctx.moveTo(330, 680);
+            ctx.quadraticCurveTo(512, 535, 694, 680);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 침엽수(소나무) 5그루 (원형의 부채꼴 솔잎 다발 단순화)
+            drawStylizedPine(ctx, 215, 575, 0.95);
+            drawStylizedPine(ctx, 345, 530, 0.85);
+            drawStylizedPine(ctx, 512, 520, 1.05);
+            drawStylizedPine(ctx, 680, 530, 0.85);
+            drawStylizedPine(ctx, 810, 575, 0.95);
+
+            // 3. [하단] 깎아지른 암벽, 물결(계곡), 산속 누각과 수행자(승려) 실루엣
+            // 하단 계곡 수면 베이스
+            ctx.beginPath();
+            ctx.rect(inPad, 700, S - inPad * 2, S - inPad - 700);
+            ctx.fill();
+            ctx.stroke();
+
+            // 좌측 누각(정자)과 기암절벽
+            ctx.beginPath();
+            ctx.moveTo(inPad, 720);
+            ctx.lineTo(295, 720);
+            ctx.quadraticCurveTo(330, 825, 280, S - inPad);
+            ctx.lineTo(inPad, S - inPad);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 좌측 절벽 위 작은 누각 (산수문전 하단 좌측 원형 요소)
+            ctx.beginPath();
+            ctx.rect(145, 665, 76, 55);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(120, 665);
+            ctx.quadraticCurveTo(183, 635, 246, 665);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 우측 기암절벽
+            ctx.beginPath();
+            ctx.moveTo(729, 720);
+            ctx.lineTo(S - inPad, 720);
+            ctx.lineTo(S - inPad, S - inPad);
+            ctx.lineTo(744, S - inPad);
+            ctx.quadraticCurveTo(694, 825, 729, 720);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 중앙 하단 징검다리 바위 & 수행자(승려) 단순화 실루엣
+            ctx.beginPath();
+            ctx.ellipse(512, 915, 130, 32, 0, Math.PI, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 수행자 실루엣 (합장하며 산을 오르는 모습 - 닫힌 도형)
+            // 두광/머리
+            ctx.beginPath();
+            ctx.arc(512, 785, 18, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            // 장삼(법의) 몸체
+            ctx.beginPath();
+            ctx.moveTo(492, 806);
+            ctx.lineTo(532, 806);
+            ctx.lineTo(542, 888);
+            ctx.lineTo(482, 888);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 하단 계곡 잔물결 밴드 2개
+            drawWavePill(ctx, 370, 820, 80, 14);
+            drawWavePill(ctx, 575, 820, 80, 14);
+        }
+
+        function drawSansuCloud(ctx, cx, cy, dir) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(dir, 1);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.moveTo(-95, 12);
+            ctx.quadraticCurveTo(-55, -22, 0, -8);
+            ctx.quadraticCurveTo(45, -24, 90, 4);
+            ctx.quadraticCurveTo(45, 22, 0, 12);
+            ctx.quadraticCurveTo(-50, 26, -95, 12);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawStylizedPine(ctx, cx, cy, scale) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(scale, scale);
+            ctx.fillStyle = '#FFFFFF';
+
+            // 줄기
+            ctx.beginPath();
+            ctx.rect(-7, -15, 14, 95);
+            ctx.fill();
+            ctx.stroke();
+
+            // 부채꼴 솔잎 층 3단 (닫힌 반원형 다발)
+            const tiers = [
+                { y: -15, r: 44 },
+                { y: -42, r: 36 },
+                { y: -66, r: 26 }
+            ];
+            tiers.forEach(t => {
+                ctx.beginPath();
+                ctx.arc(0, t.y, t.r, Math.PI, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            });
+
+            ctx.restore();
+        }
+
+        function drawWavePill(ctx, x, y, w, h) {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, h / 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        // [유물 3] 백제 연화문 수막새 (부여 출토 와당) — 실제 8엽 와당 비례 선화
+        function drawLotusTileAuthentic(ctx, S) {
+            const cx = S / 2;
+            const cy = S / 2;
+            ctx.strokeStyle = '#111111';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            // 외곽 정사각 프레임
+            const pad = 40;
+            ctx.lineWidth = 6;
+            ctx.strokeRect(pad, pad, S - pad * 2, S - pad * 2);
+
+            // 네 모서리 백제 인동당초 코너 장식
+            [
+                [108, 108, 0],
+                [S - 108, 108, Math.PI / 2],
+                [S - 108, S - 108, Math.PI],
+                [108, S - 108, -Math.PI / 2]
+            ].forEach(([x, y, rot]) => {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(rot);
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(-46, -46);
+                ctx.quadraticCurveTo(22, -46, 36, 0);
+                ctx.quadraticCurveTo(-4, 4, -46, -46);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(-46, -46);
+                ctx.quadraticCurveTo(-46, 22, 0, 36);
+                ctx.quadraticCurveTo(4, -4, -46, -46);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // 1. 주연부 (수막새 최외곽 높은 턱)
+            ctx.lineWidth = 5.5;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 434, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.lineWidth = 4.5;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 404, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // 2. 연주문(구슬무늬) 권역
+            ctx.beginPath();
+            ctx.arc(cx, cy, 344, 0, Math.PI * 2);
+            ctx.stroke();
+
+            const beads = 24;
+            for (let i = 0; i < beads; i++) {
+                const a = (i * Math.PI * 2) / beads;
+                ctx.beginPath();
+                ctx.arc(cx + Math.cos(a) * 374, cy + Math.sin(a) * 374, 14, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            // 3. 간엽 (주 연꽃잎 사이의 쐐기형 작은 잎 8개)
+            for (let i = 0; i < 8; i++) {
+                const a = ((i + 0.5) * Math.PI * 2) / 8;
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(a);
+                ctx.beginPath();
+                ctx.moveTo(0, -112);
+                ctx.quadraticCurveTo(-36, -225, 0, -338);
+                ctx.quadraticCurveTo(36, -225, 0, -112);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 4. 백제 특유의 풍만하고 온화한 8엽 단판 연꽃잎 + 자방 내엽
+            for (let i = 0; i < 8; i++) {
+                const a = (i * Math.PI * 2) / 8;
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(a);
+
+                // 외곽 큰 연꽃잎 (끝이 둥글고 풍만한 사비 백제 양식)
+                ctx.beginPath();
+                ctx.moveTo(0, -106);
+                ctx.bezierCurveTo(-80, -172, -72, -292, 0, -336);
+                ctx.bezierCurveTo(72, -292, 80, -172, 0, -106);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // 연잎 내부 볼륨감 표현을 위한 내엽
+                ctx.beginPath();
+                ctx.moveTo(0, -116);
+                ctx.bezierCurveTo(-42, -168, -36, -246, 0, -284);
+                ctx.bezierCurveTo(36, -246, 42, -168, 0, -116);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            // 5. 중심 자방(연밥) 및 1+6 연자(씨앗)
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 110, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 90, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // 중앙 연자 1개
+            ctx.beginPath();
+            ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // 주변 연자 6개
+            for (let i = 0; i < 6; i++) {
+                const a = (i * Math.PI * 2) / 6;
+                ctx.beginPath();
+                ctx.arc(cx + Math.cos(a) * 52, cy + Math.sin(a) * 52, 16, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+
+        // --- 비교 모달용: 실물 원형 색채·비례 재현 썸네일 렌더러 ---
+        function drawJeongnimsaReference(ctx, S) {
+            // 맑은 하늘과 잔디 터 배경
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, S);
+            skyGrad.addColorStop(0, '#C8DCE6');
+            skyGrad.addColorStop(0.75, '#EBF1F4');
+            skyGrad.addColorStop(0.75, '#9AA88A');
+            skyGrad.addColorStop(1, '#7D8C6E');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, S, S);
+
+            // 화강암 실물 색채로 석탑 재현
+            ctx.save();
+            drawJeongnimsaAuthentic(ctx, S);
+            ctx.globalCompositeOperation = 'source-atop';
+            ctx.fillStyle = 'rgba(214, 208, 196, 0.78)';
+            ctx.fillRect(60, 120, S - 120, S - 230);
+            ctx.restore();
+        }
+
+        function drawSansumunjeonReference(ctx, S) {
+            // 회청색 전돌 실물 질감 배경
+            ctx.fillStyle = '#5E6468';
+            ctx.fillRect(0, 0, S, S);
+
+            ctx.save();
+            drawSansumunjeonAuthentic(ctx, S);
+            ctx.globalCompositeOperation = 'source-atop';
+            ctx.fillStyle = 'rgba(138, 144, 148, 0.85)';
+            ctx.fillRect(44, 44, S - 88, S - 88);
+            ctx.restore();
+        }
+
+        function drawLotusTileReference(ctx, S) {
+            ctx.fillStyle = '#4A4E52';
+            ctx.fillRect(0, 0, S, S);
+
+            ctx.save();
+            drawLotusTileAuthentic(ctx, S);
+            ctx.globalCompositeOperation = 'source-atop';
+            ctx.fillStyle = 'rgba(154, 158, 162, 0.85)';
+            ctx.fillRect(40, 40, S - 80, S - 80);
+            ctx.restore();
+        }
+
+        // ==========================================
+        // 7. 스캔라인 Flood Fill (탭 채우기) 알고리즘
+        // ==========================================
+        function hexToRgb(hex) {
+            const clean = hex.replace('#', '');
+            const num = parseInt(clean, 16);
+            return {
+                r: (num >> 16) & 255,
+                g: (num >> 8) & 255,
+                b: num & 255
+            };
+        }
+
+        function floodFillAt(startX, startY, fillHex) {
+            const x0 = Math.floor(startX);
+            const y0 = Math.floor(startY);
+            if (x0 < 0 || x0 >= CANVAS_RES || y0 < 0 || y0 >= CANVAS_RES) return;
+
+            const startIdx = y0 * CANVAS_RES + x0;
+            if (lineBarrierMask[startIdx] === 1) {
+                showToast('검은 윤곽선 안쪽의 빈 면을 터치해 주세요');
+                return;
+            }
+
+            const imgData = colorCtx.getImageData(0, 0, CANVAS_RES, CANVAS_RES);
+            const data = imgData.data;
+            const targetRgb = hexToRgb(fillHex);
+
+            const p0 = startIdx * 4;
+            const startR = data[p0];
+            const startG = data[p0 + 1];
+            const startB = data[p0 + 2];
+
+            if (
+                Math.abs(startR - targetRgb.r) <= 2 &&
+                Math.abs(startG - targetRgb.g) <= 2 &&
+                Math.abs(startB - targetRgb.b) <= 2
+            ) {
+                return;
+            }
+
+            pushUndoState();
+
+            const visited = new Uint8Array(CANVAS_RES * CANVAS_RES);
+            const stack = [x0, y0];
+            const tolerance = 24;
+
+            function isMatch(idx) {
+                if (lineBarrierMask[idx] === 1) return false;
+                const p = idx * 4;
+                return (
+                    Math.abs(data[p] - startR) <= tolerance &&
+                    Math.abs(data[p + 1] - startG) <= tolerance &&
+                    Math.abs(data[p + 2] - startB) <= tolerance
+                );
+            }
+
+            while (stack.length > 0) {
+                const y = stack.pop();
+                let x = stack.pop();
+                let idx = y * CANVAS_RES + x;
+
+                if (visited[idx]) continue;
+
+                while (x >= 0 && !visited[idx] && isMatch(idx)) {
+                    x--;
+                    idx--;
+                }
+                x++;
+                idx++;
+
+                let spanUp = false;
+                let spanDown = false;
+
+                while (x < CANVAS_RES && !visited[idx] && isMatch(idx)) {
+                    visited[idx] = 1;
+                    const p = idx * 4;
+                    data[p] = targetRgb.r;
+                    data[p + 1] = targetRgb.g;
+                    data[p + 2] = targetRgb.b;
+                    data[p + 3] = 255;
+
+                    if (y > 0) {
+                        const upIdx = idx - CANVAS_RES;
+                        if (!visited[upIdx] && isMatch(upIdx)) {
+                            if (!spanUp) {
+                                stack.push(x, y - 1);
+                                spanUp = true;
+                            }
+                        } else if (spanUp) {
+                            spanUp = false;
+                        }
+                    }
+
+                    if (y < CANVAS_RES - 1) {
+                        const downIdx = idx + CANVAS_RES;
+                        if (!visited[downIdx] && isMatch(downIdx)) {
+                            if (!spanDown) {
+                                stack.push(x, y + 1);
+                                spanDown = true;
+                            }
+                        } else if (spanDown) {
+                            spanDown = false;
+                        }
+                    }
+
+                    x++;
+                    idx++;
+                }
+            }
+
+            colorCtx.putImageData(imgData, 0, 0);
+        }
+
+        // ==========================================
+        // 8. Undo (최대 20단계) & 초기화 관리
+        // ==========================================
+        function pushUndoState() {
+            const stack = state.undoStacks[state.currentArtifact];
+            if (stack.length >= 20) {
+                stack.shift();
+            }
+            stack.push(colorCtx.getImageData(0, 0, CANVAS_RES, CANVAS_RES));
+            updateUndoBtn();
+        }
+
+        function performUndo() {
+            const stack = state.undoStacks[state.currentArtifact];
+            if (stack.length === 0) return;
+            colorCtx.putImageData(stack.pop(), 0, 0);
+            updateUndoBtn();
+        }
+
+        function updateUndoBtn() {
+            document.getElementById('btn-undo').disabled = state.undoStacks[state.currentArtifact].length === 0;
+        }
+
+        function resetCanvas() {
+            pushUndoState();
+            colorCtx.fillStyle = '#FFFFFF';
+            colorCtx.fillRect(0, 0, CANVAS_RES, CANVAS_RES);
+            showToast('채색이 깨끗하게 초기화되었습니다');
+        }
+
+        // ==========================================
+        // 9. 모바일 핀치 줌 / 팬 / 드로잉 제스처
+        // ==========================================
+        function applyTransform() {
+            const vw = viewport.clientWidth;
+            const vh = viewport.clientHeight;
+            const minX = vw - vw * state.scale;
+            const minY = vh - vh * state.scale;
+
+            state.panX = Math.min(0, Math.max(minX, state.panX));
+            state.panY = Math.min(0, Math.max(minY, state.panY));
+
+            transformLayer.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.scale})`;
+            document.getElementById('btn-zoom-reset').textContent = `${Math.round(state.scale * 100)}%`;
+        }
+
+        function resetZoom() {
+            state.scale = 1;
+            state.panX = 0;
+            state.panY = 0;
+            applyTransform();
+        }
+
+        function zoomBy(factor, cx, cy) {
+            const vw = viewport.clientWidth;
+            const vh = viewport.clientHeight;
+            const pivotX = cx !== undefined ? cx : vw / 2;
+            const pivotY = cy !== undefined ? cy : vh / 2;
+
+            const nextScale = Math.min(4.5, Math.max(1, state.scale * factor));
+            const ratio = nextScale / state.scale;
+
+            state.panX = pivotX - (pivotX - state.panX) * ratio;
+            state.panY = pivotY - (pivotY - state.panY) * ratio;
+            state.scale = nextScale;
+            applyTransform();
+        }
+
+        function clientToCanvas(clientX, clientY) {
+            const rect = viewport.getBoundingClientRect();
+            const vx = clientX - rect.left;
+            const vy = clientY - rect.top;
+            const unscaledX = (vx - state.panX) / state.scale;
+            const unscaledY = (vy - state.panY) / state.scale;
+            return {
+                x: (unscaledX / rect.width) * CANVAS_RES,
+                y: (unscaledY / rect.height) * CANVAS_RES
+            };
+        }
+
+        function bindCanvasGestures() {
+            let isDrawing = false;
+            let isPanning = false;
+            let lastX = 0;
+            let lastY = 0;
+            let pinchStartDist = 0;
+            let pinchStartScale = 1;
+            let pinchMidX = 0;
+            let pinchMidY = 0;
+
+            function startAction(cx, cy) {
+                if (state.currentTool === 'fill') {
+                    floodFillAt(cx, cy, state.currentColor);
+                    return;
+                }
+                if (state.currentTool === 'brush' || state.currentTool === 'eraser') {
+                    pushUndoState();
+                    isDrawing = true;
+                    lastX = cx;
+                    lastY = cy;
+                    drawBrushLine(cx, cy, cx, cy);
+                }
+            }
+
+            function drawBrushLine(x1, y1, x2, y2) {
+                colorCtx.save();
+                colorCtx.lineCap = 'round';
+                colorCtx.lineJoin = 'round';
+                colorCtx.lineWidth = state.brushSize * 2.2;
+                colorCtx.strokeStyle = state.currentTool === 'eraser' ? '#FFFFFF' : state.currentColor;
+                colorCtx.beginPath();
+                colorCtx.moveTo(x1, y1);
+                colorCtx.lineTo(x2, y2);
+                colorCtx.stroke();
+                colorCtx.restore();
+            }
+
+            // Mouse
+            viewport.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return;
+                if (state.currentTool === 'pan') {
+                    isPanning = true;
+                    lastX = e.clientX;
+                    lastY = e.clientY;
+                    return;
+                }
+                const pt = clientToCanvas(e.clientX, e.clientY);
+                startAction(pt.x, pt.y);
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (isPanning) {
+                    state.panX += e.clientX - lastX;
+                    state.panY += e.clientY - lastY;
+                    lastX = e.clientX;
+                    lastY = e.clientY;
+                    applyTransform();
+                    return;
+                }
+                if (!isDrawing) return;
+                const pt = clientToCanvas(e.clientX, e.clientY);
+                drawBrushLine(lastX, lastY, pt.x, pt.y);
+                lastX = pt.x;
+                lastY = pt.y;
+            });
+
+            window.addEventListener('mouseup', () => {
+                isDrawing = false;
+                isPanning = false;
+            });
+
+            viewport.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const rect = viewport.getBoundingClientRect();
+                zoomBy(e.deltaY < 0 ? 1.15 : 0.87, e.clientX - rect.left, e.clientY - rect.top);
+            }, { passive: false });
+
+            // Touch (Pinch Zoom + Single Finger Paint)
+            viewport.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (e.touches.length === 2) {
+                    isDrawing = false;
+                    isPanning = false;
+                    const [t1, t2] = e.touches;
+                    pinchStartDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+                    pinchStartScale = state.scale;
+                    const rect = viewport.getBoundingClientRect();
+                    pinchMidX = (t1.clientX + t2.clientX) / 2 - rect.left;
+                    pinchMidY = (t1.clientY + t2.clientY) / 2 - rect.top;
+                    return;
+                }
+                if (e.touches.length === 1) {
+                    const t = e.touches[0];
+                    if (state.currentTool === 'pan') {
+                        isPanning = true;
+                        lastX = t.clientX;
+                        lastY = t.clientY;
+                        return;
+                    }
+                    const pt = clientToCanvas(t.clientX, t.clientY);
+                    startAction(pt.x, pt.y);
+                }
+            }, { passive: false });
+
+            viewport.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                if (e.touches.length === 2) {
+                    const [t1, t2] = e.touches;
+                    const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+                    const rect = viewport.getBoundingClientRect();
+                    const midX = (t1.clientX + t2.clientX) / 2 - rect.left;
+                    const midY = (t1.clientY + t2.clientY) / 2 - rect.top;
+
+                    if (pinchStartDist > 0) {
+                        const targetScale = Math.min(4.5, Math.max(1, pinchStartScale * (dist / pinchStartDist)));
+                        const ratio = targetScale / state.scale;
+                        state.panX = midX - (pinchMidX - state.panX) * ratio;
+                        state.panY = midY - (pinchMidY - state.panY) * ratio;
+                        state.scale = targetScale;
+                        applyTransform();
+                    }
+                    pinchMidX = midX;
+                    pinchMidY = midY;
+                    return;
+                }
+                if (e.touches.length === 1) {
+                    const t = e.touches[0];
+                    if (isPanning) {
+                        state.panX += t.clientX - lastX;
+                        state.panY += t.clientY - lastY;
+                        lastX = t.clientX;
+                        lastY = t.clientY;
+                        applyTransform();
+                        return;
+                    }
+                    if (!isDrawing) return;
+                    const pt = clientToCanvas(t.clientX, t.clientY);
+                    drawBrushLine(lastX, lastY, pt.x, pt.y);
+                    lastX = pt.x;
+                    lastY = pt.y;
+                }
+            }, { passive: false });
+
+            viewport.addEventListener('touchend', (e) => {
+                if (e.touches.length < 2) pinchStartDist = 0;
+                if (e.touches.length === 0) {
+                    isDrawing = false;
+                    isPanning = false;
+                }
+            });
+        }
+
+        // ==========================================
+        // 10. 팔레트 렌더링 & 도구 UI
+        // ==========================================
+        function renderSwatches() {
+            const grid = document.getElementById('swatch-grid');
+            grid.innerHTML = '';
+            const list = PALETTES[state.currentPalette];
+
+            list.forEach(c => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.title = c.name;
+                btn.className = `swatch-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-black/15 shrink-0 ${
+                    state.currentColor.toUpperCase() === c.hex.toUpperCase() ? 'active' : ''
+                }`;
+                btn.style.backgroundColor = c.hex;
+                btn.addEventListener('click', () => chooseColor(c.hex, c.name));
+                grid.appendChild(btn);
+            });
+
+            // 자유 컬러 피커
+            const label = document.createElement('label');
+            label.title = '직접 색상 선택';
+            label.className = 'swatch-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-[#E2DBD0] shrink-0 cursor-pointer flex items-center justify-center relative overflow-hidden';
+            label.style.background = 'conic-gradient(#D97B84, #D4AF37, #6C8B68, #3D6B66, #7DA8B8, #D97B84)';
+
+            const input = document.createElement('input');
+            input.type = 'color';
+            input.value = state.currentColor;
+            input.className = 'opacity-0 absolute inset-0 w-full h-full cursor-pointer';
+            input.addEventListener('input', (e) => chooseColor(e.target.value, '사용자 선택색'));
+
+            const centerDot = document.createElement('span');
+            centerDot.className = 'w-3 h-3 rounded-full bg-white text-[9px] font-bold text-[#1E1C1A] flex items-center justify-center pointer-events-none';
+            centerDot.textContent = '+';
+
+            label.appendChild(input);
+            label.appendChild(centerDot);
+            grid.appendChild(label);
+        }
+
+        function chooseColor(hex, name) {
+            state.currentColor = hex;
+            state.currentColorName = name;
+            document.getElementById('active-color-dot').style.backgroundColor = hex;
+            document.getElementById('active-color-label').textContent = name;
+
+            if (state.currentTool === 'eraser' || state.currentTool === 'pan') {
+                setTool('fill');
+            }
+            renderSwatches();
+        }
+
+        function setPaletteTab(paletteKey) {
+            state.currentPalette = paletteKey;
+            document.querySelectorAll('.palette-tab').forEach(btn => {
+                const active = btn.dataset.palette === paletteKey;
+                btn.classList.toggle('active', active);
+                btn.classList.toggle('bg-[#1E1C1A]', active);
+                btn.classList.toggle('text-[#F8F5EE]', active);
+                btn.classList.toggle('font-semibold', active);
+                btn.classList.toggle('bg-[#F8F5EE]', !active);
+                btn.classList.toggle('text-[#6B655E]', !active);
+                btn.classList.toggle('font-medium', !active);
+            });
+            renderSwatches();
+        }
+
+        function setTool(tool) {
+            state.currentTool = tool;
+            document.querySelectorAll('.tool-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tool === tool);
+            });
+
+            const sizeBar = document.getElementById('brush-size-bar');
+            if (tool === 'brush' || tool === 'eraser') {
+                sizeBar.classList.remove('hidden');
+                sizeBar.classList.add('flex');
+            } else {
+                sizeBar.classList.add('hidden');
+                sizeBar.classList.remove('flex');
+            }
+            viewport.style.cursor = tool === 'pan' ? 'grab' : 'crosshair';
+        }
+
+        // ==========================================
+        // 11. 원형 유물 정보 & 비교 보기 모달 제어
+        // ==========================================
+        function openArchiveModal() {
+            const item = ARTIFACTS[state.currentArtifact];
+            document.getElementById('archive-designation').textContent = item.designation;
+            document.getElementById('archive-title').textContent = item.title;
+            document.getElementById('archive-era-loc').textContent = item.eraLocation;
+            document.getElementById('archive-original-color').textContent = item.originalColor;
+            document.getElementById('archive-description').textContent = item.description;
+
+            // 좌측: 원형 색채·비례 비교 렌더
+            const refCanvas = document.getElementById('archive-ref-canvas');
+            const refCtx = refCanvas.getContext('2d');
+            refCtx.clearRect(0, 0, 280, 280);
+            refCtx.save();
+            refCtx.scale(280 / CANVAS_RES, 280 / CANVAS_RES);
+            item.drawReference(refCtx, CANVAS_RES);
+            refCtx.restore();
+
+            // 우측: 단순화 선화 렌더
+            const lineThumb = document.getElementById('archive-line-canvas');
+            const lCtx = lineThumb.getContext('2d');
+            lCtx.fillStyle = '#FFFFFF';
+            lCtx.fillRect(0, 0, 280, 280);
+            lCtx.drawImage(lineartCanvas, 0, 0, 280, 280);
+
+            document.getElementById('modal-archive').classList.remove('hidden');
+        }
+
+        // ==========================================
+        // 12. 1080x1350 (4:5) 고해상도 아카이브 카드 생성 & 저장
+        // ==========================================
+        function buildArchiveExportCard() {
+            const W = 1080;
+            const H = 1350;
+            const out = document.createElement('canvas');
+            out.width = W;
+            out.height = H;
+            const ctx = out.getContext('2d');
+
+            // 1. 한지 배경 & 이중 도록 테두리
+            ctx.fillStyle = '#F8F5EE';
+            ctx.fillRect(0, 0, W, H);
+
+            ctx.strokeStyle = '#D8CFC0';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(32, 32, W - 64, H - 64);
+
+            // 2. 상단 지정 번호 뱃지 & 지역 표기
+            const item = ARTIFACTS[state.currentArtifact];
+            ctx.fillStyle = '#6B655E';
+            ctx.font = '600 22px "Pretendard", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`충남 부여 · ${item.designation} 고증 에디션`, W / 2, 88);
+
+            // 3. 중앙 정사각 아트워크 (910x910)
+            const artSize = 910;
+            const artX = (W - artSize) / 2;
+            const artY = 118;
+
+            ctx.save();
+            ctx.shadowColor = 'rgba(30, 28, 26, 0.08)';
+            ctx.shadowBlur = 22;
+            ctx.shadowOffsetY = 8;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(artX, artY, artSize, artSize);
+            ctx.restore();
+
+            // 채색 레이어 + K100 선화 multiply 합성
+            ctx.drawImage(colorCanvas, artX, artY, artSize, artSize);
+            ctx.save();
+            ctx.globalCompositeOperation = 'multiply';
+            ctx.drawImage(lineartCanvas, artX, artY, artSize, artSize);
+            ctx.restore();
+
+            // 4. 하단 유물 공식 명칭 및 출간 프로젝트 푸터
+            ctx.fillStyle = '#1E1C1A';
+            ctx.font = '700 40px "Noto Serif KR", serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(item.title, W / 2, 1108);
+
+            ctx.fillStyle = '#6B655E';
+            ctx.font = '400 21px "Pretendard", sans-serif';
+            ctx.fillText(item.summaryCaption, W / 2, 1152);
+
+            // 구분선
+            ctx.strokeStyle = '#C8BEB0';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(W / 2 - 44, 1184);
+            ctx.lineTo(W / 2 + 44, 1184);
+            ctx.stroke();
+
+            // 프로젝트 서명
+            ctx.fillStyle = '#3D6B66';
+            ctx.font = '700 23px "Pretendard", sans-serif';
+            ctx.fillText('《사비의 색 : 부여 유산 컬러링북》 출간 프로젝트', W / 2, 1230);
+
+            const now = new Date();
+            const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+            ctx.fillStyle = '#8C857B';
+            ctx.font = '400 19px "Pretendard", sans-serif';
+            ctx.fillText(`Buyeo Heritage Coloring Archive · ${dateStr}`, W / 2, 1268);
+
+            exportedDataUrl = out.toDataURL('image/png');
+            document.getElementById('export-preview-img').src = exportedDataUrl;
+            out.toBlob((blob) => {
+                exportedBlob = blob;
+            }, 'image/png');
+        }
+
+        // ==========================================
+        // 13. 전체 UI 이벤트 바인딩
+        // ==========================================
+        function bindUIEvents() {
+            // 유물 탭 전환
+            document.querySelectorAll('.artifact-tab').forEach(btn => {
+                btn.addEventListener('click', () => selectArtifact(Number(btn.dataset.artifact)));
+            });
+
+            // 원형 유물 정보 & 비교 모달
+            document.getElementById('btn-open-archive').addEventListener('click', openArchiveModal);
+            document.getElementById('btn-close-archive').addEventListener('click', () => {
+                document.getElementById('modal-archive').classList.add('hidden');
+            });
+            document.getElementById('btn-apply-original-palette').addEventListener('click', () => {
+                const item = ARTIFACTS[state.currentArtifact];
+                setPaletteTab(item.recommendedPalette);
+                chooseColor(item.defaultColor, item.defaultColorName);
+                document.getElementById('modal-archive').classList.add('hidden');
+                showToast(`'${item.title}' 고증 추천 팔레트가 적용되었습니다`);
+            });
+
+            // 창작자용 K100 고증 도안 PNG 업로드
+            document.getElementById('input-custom-png').addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        state.customLineImages[state.currentArtifact] = img;
+                        state.undoStacks[state.currentArtifact] = [];
+                        colorCtx.fillStyle = '#FFFFFF';
+                        colorCtx.fillRect(0, 0, CANVAS_RES, CANVAS_RES);
+                        renderCurrentLineArt();
+                        updateUndoBtn();
+                        showToast('내 고증 도안 PNG가 K100 선화로 적용되었습니다');
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+                e.target.value = '';
+            });
+
+            // 채색 도구 전환
+            document.querySelectorAll('.tool-btn').forEach(btn => {
+                btn.addEventListener('click', () => setTool(btn.dataset.tool));
+            });
+
+            // 붓 굵기
+            document.querySelectorAll('.size-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.brushSize = Number(btn.dataset.size);
+                    document.querySelectorAll('.size-btn').forEach(b => {
+                        b.classList.remove('active', 'border-[#1E1C1A]', 'bg-white', 'font-semibold');
+                        b.classList.add('border-transparent', 'font-medium');
+                    });
+                    btn.classList.add('active', 'border-[#1E1C1A]', 'bg-white', 'font-semibold');
+                    btn.classList.remove('border-transparent', 'font-medium');
+                });
+            });
+
+            // 팔레트 테마 탭
+            document.querySelectorAll('.palette-tab').forEach(btn => {
+                btn.addEventListener('click', () => setPaletteTab(btn.dataset.palette));
+            });
+
+            // 줌 컨트롤
+            document.getElementById('btn-zoom-in').addEventListener('click', () => zoomBy(1.3));
+            document.getElementById('btn-zoom-out').addEventListener('click', () => zoomBy(0.77));
+            document.getElementById('btn-zoom-reset').addEventListener('click', resetZoom);
+
+            // Undo & 초기화 모달
+            document.getElementById('btn-undo').addEventListener('click', performUndo);
+            document.getElementById('btn-reset').addEventListener('click', () => {
+                document.getElementById('modal-reset').classList.remove('hidden');
+            });
+            document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+                document.getElementById('modal-reset').classList.add('hidden');
+            });
+            document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+                resetCanvas();
+                document.getElementById('modal-reset').classList.add('hidden');
+            });
+
+            // 완성작 저장 & SNS 공유 모달
+            document.getElementById('btn-open-export').addEventListener('click', () => {
+                buildArchiveExportCard();
+                document.getElementById('modal-export').classList.remove('hidden');
+            });
+            document.getElementById('btn-close-export').addEventListener('click', () => {
+                document.getElementById('modal-export').classList.add('hidden');
+            });
+
+            document.getElementById('btn-download-png').addEventListener('click', () => {
+                const item = ARTIFACTS[state.currentArtifact];
+                const a = document.createElement('a');
+                a.download = `사비의색_${item.title.replace(/\s+/g, '_')}.png`;
+                a.href = exportedDataUrl;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showToast('아카이브 카드(PNG)가 저장되었습니다');
+            });
+
+            document.getElementById('btn-share-native').addEventListener('click', async () => {
+                const item = ARTIFACTS[state.currentArtifact];
+                if (navigator.share && exportedBlob) {
+                    try {
+                        const file = new File([exportedBlob], `buyeo_heritage_${item.id + 1}.png`, { type: 'image/png' });
+                        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                            await navigator.share({
+                                title: `사비의 색 : ${item.title}`,
+                                text: `충남 부여 유산 컬러링북 고증 에디션 — ${item.title} #부여컬러링북 #사비의색`,
+                                files: [file]
+                            });
+                            return;
+                        }
+                    } catch (err) {
+                        if (err.name !== 'AbortError') {
+                            showToast('위 이미지를 길게 눌러 사진첩에 저장 후 공유해 주세요');
+                        }
+                        return;
+                    }
+                }
+                showToast('위 이미지를 길게 눌러 사진첩에 저장 후 인스타·스레드에 올려주세요');
+            });
+        }
+    </script>
+</body>
+</html>
